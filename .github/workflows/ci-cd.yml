@@ -1,0 +1,104 @@
+# ==================================================================
+# CI/CD for the Meuse zinc regression project
+#
+#  CI  (job "check")  : on EVERY push and pull request
+#                       lint -> run pipeline -> run tests -> build report
+#  CD  (job "deploy") : only on pushes to main, and only if "check"
+#                       passed -> publish the report to GitHub Pages
+# ==================================================================
+
+name: CI-CD
+
+# ---- WHEN does this run? -----------------------------------------
+on:
+  push:                 # any push to any branch
+  pull_request:         # any pull request
+  workflow_dispatch:    # a "Run workflow" button in the Actions tab
+
+# ---- WHAT does it run? -------------------------------------------
+jobs:
+
+  # ================================================================
+  # JOB 1: CI -- check that everything works
+  # ================================================================
+  check:
+    runs-on: ubuntu-latest     # a fresh Linux virtual machine, every time
+
+    steps:
+      # 1. Copy your repository onto the virtual machine
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      # 2. Install R
+      - name: Install R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true    # fast pre-built Linux packages
+
+      # 3. Install pandoc (needed to turn the .Rmd into HTML)
+      - name: Install pandoc
+        uses: r-lib/actions/setup-pandoc@v2
+
+      # 4. Install the R packages listed in the DESCRIPTION file.
+      #    They are cached, so later runs are much faster.
+      - name: Install R packages
+        uses: r-lib/actions/setup-r-dependencies@v2
+
+      # 5. Code style check
+      - name: Lint the code
+        run: Rscript run_lint.R
+
+      # 6. Run the analysis exactly as you do on your laptop
+      - name: Run the pipeline
+        run: Rscript run_pipeline.R
+
+      # 7. Data checks + model quality gate
+      - name: Run the tests
+        run: Rscript run_tests.R
+
+      # 8. Build the HTML report
+      - name: Render the report
+        run: Rscript render_report.R
+
+      # 9. Keep the outputs so you can download them from the run page
+      #    (runs even if an earlier step failed, to help debugging)
+      - name: Save outputs as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-outputs
+          path: |
+            outputs/
+            _site/
+
+      # 10. Hand the website folder to the deploy job (main branch only)
+      - name: Package the website for GitHub Pages
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  # ================================================================
+  # JOB 2: CD -- publish the report
+  # ================================================================
+  deploy:
+    needs: check     # waits for "check"; skipped if "check" failed
+
+    # Only deploy from main, and never from a pull request
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+
+    runs-on: ubuntu-latest
+
+    # Permissions the deploy action needs
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,17 @@
+Type: Project
+Package: meusezincml
+Title: Learning CI/CD with an R Regression Pipeline
+Version: 0.1.0
+Description: Predicts topsoil zinc along the river Meuse with a linear
+    model and a random forest. Used to learn GitHub Actions CI/CD.
+    This file only lists the packages that GitHub Actions must install.
+License: MIT
+Imports:
+    sp,
+    ranger,
+    ggplot2,
+    here,
+    testthat,
+    lintr,
+    rmarkdown,
+    knitr

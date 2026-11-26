@@ -1,0 +1,70 @@
+---
+title: "Predicting topsoil zinc along the Meuse"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+library(ggplot2)
+
+# The report only READS results made by the pipeline; it never retrains.
+metrics <- read.csv(here::here("outputs", "metrics.csv"))
+importance_table <- read.csv(here::here("outputs", "variable_importance.csv"))
+test_data <- readRDS(here::here("data", "test.rds"))
+predictions <- read.csv(here::here("outputs", "test_predictions.csv"))
+
+# GitHub Actions sets GITHUB_SHA to the commit being built.
+# Locally it is empty, so we show "local build" instead.
+commit <- Sys.getenv("GITHUB_SHA", unset = "local build")
+```
+
+*Built on `r format(Sys.time(), "%Y-%m-%d %H:%M UTC", tz = "UTC")` from commit
+`r substr(commit, 1, 7)`.*
+
+## The problem
+
+Regression task: predict log10(zinc, mg/kg) in floodplain topsoils from distance to the
+river, elevation, organic matter, flooding frequency, soil type, lime class and
+coordinates. Data: the `meuse` dataset from the {sp} package (155 samples).
+
+## Model performance on the held-out test set
+
+```{r metrics}
+knitr::kable(metrics, col.names = c("Model", "RMSE (log10 units)", "R²"))
+```
+
+```{r pred-plot, fig.width = 8, fig.height = 4.5}
+ggplot(predictions, aes(x = observed, y = predicted)) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_point(alpha = 0.7) +
+  facet_wrap(~model) +
+  coord_equal() +
+  labs(x = "Observed log10(zinc)", y = "Predicted log10(zinc)") +
+  theme_bw()
+```
+
+## Which variables matter? (random forest, permutation importance)
+
+```{r importance, fig.width = 6, fig.height = 3.5}
+ggplot(importance_table, aes(x = importance, y = reorder(variable, importance))) +
+  geom_col(fill = "steelblue") +
+  labs(x = "Permutation importance", y = NULL) +
+  theme_bw()
+```
+
+## Where are the random forest errors? (test points)
+
+```{r residual-map, fig.width = 6, fig.height = 6}
+rf_pred <- predictions[predictions$model == "random_forest", ]
+test_data$residual <- rf_pred$observed - rf_pred$predicted
+
+ggplot(test_data, aes(x = x, y = y, colour = residual)) +
+  geom_point(size = 3) +
+  scale_colour_gradient2(low = "firebrick", mid = "grey90", high = "navy") +
+  coord_equal() +
+  labs(x = "x (m)", y = "y (m)", colour = "Observed -\npredicted") +
+  theme_bw()
+```
