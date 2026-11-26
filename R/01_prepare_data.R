@@ -8,6 +8,8 @@
 # Goal (regression): predict log10(zinc) in mg/kg from covariates.
 # ------------------------------------------------------------------
 
+x <- 1
+
 library(sp)
 
 # Load the data that comes with the sp package
@@ -21,7 +23,17 @@ data(meuse, package = "sp")
 # ffreq = flooding frequency class (1, 2, 3)
 # soil  = soil type class (1, 2, 3)
 # lime  = lime class (0, 1)
-soil_data <- meuse[, c("zinc", "x", "y", "dist", "elev", "om", "ffreq", "soil", "lime")]
+soil_data <- meuse[, c(
+  "zinc",
+  "x",
+  "y",
+  "dist",
+  "elev",
+  "om",
+  "ffreq",
+  "soil",
+  "lime"
+)]
 
 # Organic matter has 2 missing values: drop those rows
 soil_data <- soil_data[complete.cases(soil_data), ]
