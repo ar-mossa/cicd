@@ -1,8 +1,7 @@
 # Learning CI/CD with an R regression pipeline
 
-<!-- After Step 3, replace YOUR-USER/YOUR-REPO to get a live status badge -->
-![CI-CD](https://github.com/YOUR-USER/YOUR-REPO/actions/workflows/ci-cd.yml/badge.svg)
 
+![CI-CD](https://https://github.com/ar-mossa/cicd/actions/workflows/ci-cd.yml/badge.svg)
 A small machine-learning project that you use as a training ground for CI/CD with
 GitHub Actions. The ML is deliberately simple so that all your attention goes to
 the automation.
