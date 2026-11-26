@@ -8,7 +8,6 @@
 # Goal (regression): predict log10(zinc) in mg/kg from covariates.
 # ------------------------------------------------------------------
 library(sp)
-zincMean <- mean(soil_data$zinc)
 
 # Load the data that comes with the sp package
 data(meuse, package = "sp")
