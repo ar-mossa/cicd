@@ -25,7 +25,7 @@ set.seed(42)
 rf_model <- ranger(
   log_zinc ~ x + y + dist + elev + om + ffreq + soil + lime,
   data = train_data,
-  num.trees = 1000,
+  num.trees = 1200,
   importance = "permutation"
 )
 
