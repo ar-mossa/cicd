@@ -13,7 +13,10 @@ library(ranger)
 train_data <- readRDS("data/train.rds")
 
 # Model 1: linear regression baseline
-lm_model <- lm(log_zinc ~ om + ffreq + soil + lime, data = train_data)
+lm_model <- lm(
+  log_zinc ~ dist + elev + om + ffreq + soil + lime,
+  data = train_data
+)
 
 print(summary(lm_model))
 
@@ -22,7 +25,7 @@ set.seed(42)
 rf_model <- ranger(
   log_zinc ~ x + y + dist + elev + om + ffreq + soil + lime,
   data = train_data,
-  num.trees = 1,
+  num.trees = 1000,
   importance = "permutation"
 )
 
